@@ -1,6 +1,6 @@
 # omarchy-overrides installation plan: fresh Omarchy Quattro 4.0 alpha
 
-**Status:** approved 2026-08-02; Phases 0–2 complete; off-host candidate validated on `feat/quattro-native`; target-machine phases pending
+**Status:** complete 2026-08-03. Phases 0–2 approved and rehearsed on `dev3`; Phases 3–7 verified live on target `insomni` (fresh vanilla Quattro 4.0.0.alpha); Phase 8 docs/commit/push done. Install transaction `20260803T040846Z-6103` on target; `feat/quattro-native` at `2bbcdac`.
 **Prepared:** 2026-08-02
 **Override source:** `/home/pastk/repowise-workspace/repos/omarchy-overrides` at `fab62f7f571b4567c7df40b119b7cde051d8117b`
 **Quattro reference:** `basecamp/omarchy` branch `quattro` at `12af188304793b65551b5c43d20f02961dc938a9` (`version` = `4.0.0.alpha`)  
