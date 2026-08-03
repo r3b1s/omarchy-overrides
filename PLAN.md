@@ -1,8 +1,8 @@
 # omarchy-overrides installation plan: fresh Omarchy Quattro 4.0 alpha
 
-**Status:** approved 2026-08-02; Phases 0–2 complete; off-host candidate validated on `feat/quattro-native`; target-machine phases pending  
-**Prepared:** 2026-08-02  
-**Override source:** `/home/pastk/repowise-workspace/repos/omarchy-overrides` at `fab62f7f571b4567c7df40b119b7cde051d8117b`  
+**Status:** approved 2026-08-02; Phases 0–2 complete; off-host candidate validated on `feat/quattro-native`; target-machine phases pending
+**Prepared:** 2026-08-02
+**Override source:** `/home/pastk/repowise-workspace/repos/omarchy-overrides` at `fab62f7f571b4567c7df40b119b7cde051d8117b`
 **Quattro reference:** `basecamp/omarchy` branch `quattro` at `12af188304793b65551b5c43d20f02961dc938a9` (`version` = `4.0.0.alpha`)  
 **Local upstream checkout:** `/home/pastk/upstream/omarchy`
 
@@ -377,7 +377,7 @@ When a rehearsal exposes a non-vanilla assumption, fix the dotfiles against the 
 - All three Neovim profiles completed clean headless Lazy sync/startup checks. The custom profile logged only the expected Java language-server skip because the rehearsal VM lacks `jlink`.
 - Explicit rollback returned status `rolled-back`, restored vanilla Hyprland/Alacritty and stock bindings, removed all recorded helper/background/config links, left Quickshell healthy, and preserved the package-tree hash. The validated candidate snapshot was restored afterward.
 - Retained host-side evidence is under `/home/pastk/workspace/.hermes/quattro-evidence/`, including the final dry run, install log, manifest, runtime checks, three Neovim logs, and rollback verification.
-- Publication status: the LLM Wiki record is pushed, but the override feature branch remains local. The configured GitHub HTTPS remote has no non-interactive credential, the available SSH identity was rejected, and `gh` is not installed. No credential was minted or authentication changed.
+- Publication status: the LLM Wiki record is pushed. Repository `origin` now uses `ssh://git@ssh.code.lel.myparse.win:22022/r3b1s/omarchy-overrides.git`; `main` at `cc40c9604210fad32b6df2bce676bbba93029466` and `feat/quattro-native` at `fab62f7f571b4567c7df40b119b7cde051d8117b` are published and tracking their remote branches.
 - VM-only limitations remain for physical hardware: monitor topology/scaling, audio/microphone behavior, lock/idle, theme propagation across real applications, screenshot/screen recording, GPU behavior, and optional app binaries not installed in this minimal guest (`ghostty`, `qutebrowser`, and `yazi`). Their retained configs passed static parsing where applicable.
 
 ### Phase 3 — target vanilla Quattro baseline
