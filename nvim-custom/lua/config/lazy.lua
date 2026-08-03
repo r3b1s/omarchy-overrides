@@ -87,9 +87,6 @@ local specs = {
     version = "*",
     lazy = false,
     dependencies = { "saghen/blink.lib" },
-    build = function()
-      require("blink.cmp.fuzzy.build").build():pwait()
-    end,
     config = function()
       require("plugins.completion").setup()
     end,
