@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 
-omarchy-swayosd-client --custom-message 'Dictation: KB re-enabled' --custom-icon 'input-keyboard-symbolic'
+omarchy-osd -i keyboard -m 'Dictation: KB re-enabled'
 hyprctl dispatch 'hl.dsp.submap("reset")'

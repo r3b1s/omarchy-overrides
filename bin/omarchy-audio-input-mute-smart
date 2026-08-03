@@ -28,11 +28,11 @@ if ((${#targets[@]} == 0)); then
   if pactl get-source-mute @DEFAULT_SOURCE@ | grep -q 'yes'; then
     led=on
     osd_message='Microphone muted'
-    osd_icon='microphone-sensitivity-muted-symbolic'
+    osd_icon='microphone-muted'
   else
     led=off
     osd_message='Microphone on'
-    osd_icon='audio-input-microphone-symbolic'
+    osd_icon='microphone'
   fi
 else
   primary_source="${targets[0]}"
@@ -41,12 +41,12 @@ else
     target_mute=0
     led=off
     osd_message='Microphone on'
-    osd_icon='audio-input-microphone-symbolic'
+    osd_icon='microphone'
   else
     target_mute=1
     led=on
     osd_message='Microphone muted'
-    osd_icon='microphone-sensitivity-muted-symbolic'
+    osd_icon='microphone-muted'
   fi
 
   for source in "${targets[@]}"; do
@@ -65,6 +65,4 @@ case "$osd_message" in
     ;;
 esac
 
-omarchy-swayosd-client \
-  --custom-message "$osd_message" \
-  --custom-icon "$osd_icon"
+omarchy-osd -i "$osd_icon" -m "$osd_message"

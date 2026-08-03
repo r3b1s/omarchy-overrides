@@ -1,5 +1,5 @@
-local submapNotifyPassthru = 'notify-send "Enabled VM Passthrough" ""'
-local submapNotifyDefault = 'notify-send "Disabled VM Passthrough" ""'
+local submapNotifyPassthru = 'omarchy-notification-send "Enabled VM Passthrough"'
+local submapNotifyDefault = 'omarchy-notification-send "Disabled VM Passthrough"'
 local delete = "code:119"
 
 -- Define: VM Passthru Submap

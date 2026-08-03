@@ -7,11 +7,6 @@ if type(window_rules) ~= "table" then
   _G.__omarchy_overrides_window_rules = window_rules
 end
 
-hl.window_rule({
-  match = { class = "(blueberry.py|Impala|nmtui|Wiremix|org.gnome.NautilusPreviewer|com.gabm.satty|Omarchy|About|TUI.float)" },
-  tag = "+floating-window",
-})
-
 hl.window_rule({ match = { tag = "OPAQUE" }, opacity = "1.0 override 1.0 override" })
 
 window_rules.opaque = hl.window_rule({
@@ -39,17 +34,9 @@ hl.window_rule({
   size = "750 (monitor_h*0.96)",
 })
 
-hl.window_rule({
-  match = { initial_class = "org.omarchy.Gazelle" },
-  float = true,
-  center = true,
-  size = "800 600",
-})
-
-hl.window_rule({ match = { class = "net.mkiol.SpeechNote" }, workspace = "special:SpeechNote" })
 hl.window_rule({ match = { class = "Bitwarden" }, workspace = "special:Password-Manager" })
 hl.window_rule({ match = { class = "org.cryptomator.launcher.Cryptomator$MainApp" }, workspace = "special:Cryptomator" })
 
--- Rules from scratchpad app sections in bindings.conf.
+-- Rules from scratchpad app sections in bindings.lua.
 hl.window_rule({ match = { class = "vesktop" }, workspace = "special:Discord" })
 hl.window_rule({ match = { class = "com.moonlight_stream.Moonlight" }, workspace = "special:Moonlight" })

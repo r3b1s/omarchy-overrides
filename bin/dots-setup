@@ -1,176 +1,591 @@
-#!/usr/bin/env bash
-# Install the whole shebang
+#!/bin/bash
 
-USER_HOME=$(eval echo "~${SUDO_USER:-$USER}")
-DOTS="$USER_HOME/.local/share/omarchy-overrides"
-SCRIPTS="$DOTS/scripts"
-DOTS_BIN="$DOTS/bin"
-LOCAL_BIN="$USER_HOME/.local/bin"
+set -Eeuo pipefail
 
-SPINNER="pulse"
-SPINNER_EMPHASIS="moon"
+readonly REPO_ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+readonly TARGET_HOME="${OMARCHY_OVERRIDES_HOME:-$HOME}"
+readonly OMARCHY_ROOT="${OMARCHY_PATH:-/usr/share/omarchy}"
+readonly INSTALL_ROOT="$TARGET_HOME/.local/share/omarchy-overrides"
+readonly STATE_ROOT="$TARGET_HOME/.local/state/omarchy-overrides"
+readonly MANAGED_START="# >>> omarchy-overrides >>>"
+readonly MANAGED_END="# <<< omarchy-overrides <<<"
 
-if gum confirm "Wanna install these dotfiles? They're pretty cool 😎"; then
-  echo "hell ye"
-else
-  echo "nws fam"
-  exit 1
-fi
+DRY_RUN=false
+FRESH_QUATTRO=false
+ROLLBACK_MANIFEST=""
+TX_DIR=""
+MANIFEST=""
+STATUS_FILE=""
+OP_INDEX=0
 
-gum spin --spinner "$SPINNER" --title "lets goooooo !" -- sleep 1
-echo "let's gooooo"
+declare -A SELECTED_GROUPS=()
 
-# Update repos
-echo "Updating repos and installing dependencies..."
-yay -Syy
-yay -S --needed --noconfirm jq bc git
+usage() {
+  cat <<'USAGE'
+Usage:
+  dots-setup --fresh-quattro [--dry-run] [--group <name>]...
+  dots-setup --rollback <manifest.tsv>
+  dots-setup --list-groups
 
-git config --global init.defaultBranch main
+This installer supports fresh vanilla Omarchy Quattro 4.0 alpha only. It never
+writes to /usr/share/omarchy and never installs packages or services.
 
-##############################
-######### Functions ##########
-###                        ###
+Groups:
+  core         terminal, hypr, apps, shell, backgrounds, and nvim
+  terminal     Alacritty, Ghostty, tmux, Starship, and tmux-sessionizer
+  hypr         personal Hyprland Lua modules/scripts and required helper bins
+  voxtype      personal Voxtype config and Quickshell OSD hooks
+  apps         qutebrowser and Yazi configs
+  shell        managed Bash/Zsh source block for aliases, env, and functions
+  backgrounds  theme-scoped user backgrounds
+  nvim         main, notes, and standalone custom Neovim profiles
 
-migrate_to_nm() {
-  $SCRIPTS/migrations/networkmanager-migrate
-  if gum confirm "Would you like to install Gazelle, a TUI for NetworkManager?"; then
-    echo "cool"
-    echo "Installing Gazelle TUI..."
-    yay -Syu --noconfirm gazelle-tui
-  else
-    echo "aight"
-  fi
+Options:
+  --fresh-quattro       Explicitly confirm the target is a fresh Quattro install
+  --dry-run             Print exact actions without changing files
+  --group <name>        Install one group; repeat for multiple groups
+  --rollback <manifest> Restore the state recorded by a completed transaction
+  --list-groups         Print group names
+  -h, --help            Show this help
+USAGE
 }
 
-install_qemu() {
-  $SCRIPTS/install/install-qemu
+fail() {
+  echo "dots-setup: $*" >&2
+  return 1
 }
 
-install_firefox() {
-  # Install it
-  gum spin --spinner "$SPINNER" --title "Setting up Firefox..." -- $SCRIPTS/install/setup-firefox
-  echo "rad"
-
-  # Prompt for webapp support
-  if gum confirm "Would you like to use firefox for WebApps?"; then
-    echo "cool"
-    gum spin --spinner "$SPINNER" --title "Configuring omarchy-webapp-launcher..." -- $SCRIPTS/link-webapp-firefox
-  else
-    echo "aight"
-  fi
-  return 0
+list_groups() {
+  printf '%s\n' core terminal hypr voxtype apps shell backgrounds nvim
 }
 
-install_themesync() {
-  gum spin --spinner "$SPINNER" --title "Installing omarchy-theme-sync..." -- $SCRIPTS/install/install-theme-sync
-  gum spin --spinner "$SPINNER" --title "Symlinking theme-sync configs..." -- $SCRIPTS/link-theme-sync-config
-}
+select_group() {
+  local group="$1"
 
-install_kanata() {
-  $SCRIPTS/install/laptop_kanata_enthium
-  if gum confirm "Are you SURE you want to install the enthium layout? It might break you."; then
-    echo "cool"
-    gum spin --spinner "$SPINNER" --title "Installing Kanata & Enthium..." -- $SCRIPTS/laptop_kanata_enthium
-  else
-    echo "aight"
-  fi
-}
-
-install_opencode() {
-  $SCRIPTS/install/install-opencode
-}
-
-install_zellij() {
-  $SCRIPTS/install/install-zellij
-}
-
-install_neowall() {
-  gum spin --spinner "$SPINNER_EMPHASIS" --title "Installing Neowall from GitHub releases..." -- $SCRIPTS/install/install-neowall
-}
-
-###                        ###
-######### Functions ##########
-##############################
-
-# THEN
-
-# Provide list of optional choices user can opt-in to
-#     (gum choose)
-# - kanata with enthium
-# - Default browser
-#   - default chromium
-#   - firefox
-#     - firefox webapp support
-#   - librewolf
-#   - waterfox
-#   - zen
-#   - qutebrowser
-# - WebApp browser?
-# - 
-
-# Ask for selection
-
-items=$(gum choose --no-limit --header "Wadya want?" \
-  'migrate-to-networkmanager' \
-  'QEMU' \
-  'Firefox' \
-  'omarchy-theme-sync' \
-  'kanata-enthium' \
-  'OpenCode' \
-  'Zellij' \
-  'Neowall' \
-  'Alternative-Shell')
-
-while IFS= read -r item <&3 ; do
-  case $item in
-    'migrate-to-networkmanager')
-      echo -e "\nMigrating to NetworkManager..."
-      migrate_to_nm
+  case "$group" in
+    core)
+      for group in terminal hypr apps shell backgrounds nvim; do
+        SELECTED_GROUPS["$group"]=1
+      done
       ;;
-    'QEMU')
-      echo -e "\nInstalling QEMU..."
-      install_qemu
+    terminal|hypr|voxtype|apps|shell|backgrounds|nvim)
+      SELECTED_GROUPS["$group"]=1
       ;;
-    'Firefox')
-      echo -e "\nInstalling Firefox..."
-      install_firefox
-      ;;
-    'omarchy-theme-sync')
-      echo -e "\nInstalling omarchy-theme-sync..."
-      install_themesync
-      gum spin --spinner dot --title "Syncing Themes..." -- omarchy-theme-sync
-      ;;
-    'kanata-enthium')
-      echo -e "\nInstalling kanata keyboard daemon with enthium glove80-style layout"
-      install_kanata
-      ;;
-    'OpenCode')
-      echo -e "\nInstalling OpenCode..."
-      install_opencode
-      ;;
-    'Zellij')
-      echo -e "\nInstalling Zellij..."
-      install_zellij
-      ;;
-    'Neowall')
-      echo -e "\nInstalling Neowall live wallpaper daemon..."
-      install_neowall
-      ;;
-    'Alternative-Shell')
-      echo -e "\nLet's pick ur sh3ll"
-      $DOTS/bin/omarchy-choose-shell
+    *)
+      fail "unknown group: $group"
       ;;
   esac
-done 3<<< "$items"
+}
 
-if gum confirm "Wanna symlink / re-link the configs?"; then
-  echo "hell ye"
-  echo "Importing system configs..."
-  gum spin --spinner "$SPINNER_EMPHASIS" --title "Please don't touch anything..." -- $SCRIPTS/link-configs link
-else
-  echo "nice"
+while (($#)); do
+  case "$1" in
+    --fresh-quattro)
+      FRESH_QUATTRO=true
+      shift
+      ;;
+    --dry-run)
+      DRY_RUN=true
+      shift
+      ;;
+    --group)
+      (($# >= 2)) || fail "--group requires a value"
+      select_group "$2"
+      shift 2
+      ;;
+    --rollback)
+      (($# >= 2)) || fail "--rollback requires a manifest path"
+      ROLLBACK_MANIFEST="$2"
+      shift 2
+      ;;
+    --list-groups)
+      list_groups
+      exit 0
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      fail "unknown option: $1"
+      ;;
+  esac
+done
+
+path_exists() {
+  [[ -e $1 || -L $1 ]]
+}
+
+manifest_home() {
+  local manifest="$1"
+  local first second
+
+  while IFS=$'\t' read -r first second _; do
+    if [[ $first == "# home" ]]; then
+      printf '%s\n' "$second"
+      return 0
+    fi
+  done <"$manifest"
+
+  return 1
+}
+
+rollback_transaction() {
+  local manifest="$1"
+  local tx_dir status_file home
+  local -a lines=()
+  local line action destination previous backup source
+
+  [[ -f $manifest ]] || fail "rollback manifest not found: $manifest"
+  tx_dir="$(dirname "$manifest")"
+  status_file="$tx_dir/status"
+  home="$(manifest_home "$manifest")" || fail "manifest is missing its target home"
+  [[ $home == /* && $home != "/" ]] || fail "unsafe target home in manifest: $home"
+
+  if [[ -f $status_file && $(<"$status_file") == "rolled-back" ]]; then
+    echo "Already rolled back: $manifest"
+    return 0
+  fi
+
+  mapfile -t lines <"$manifest"
+  for ((i=${#lines[@]} - 1; i >= 0; i--)); do
+    line="${lines[$i]}"
+    [[ -n $line && $line != \#* ]] || continue
+    IFS=$'\t' read -r action destination previous backup source <<<"$line"
+
+    [[ $destination == "$home"/* ]] || fail "unsafe destination in manifest: $destination"
+
+    case "$action" in
+      link|tree|managed)
+        rm -rf -- "$destination"
+        if [[ $previous == "moved" ]]; then
+          [[ $backup == "$tx_dir/backups/"* ]] || fail "unsafe backup path in manifest: $backup"
+          path_exists "$backup" || fail "backup missing during rollback: $backup"
+          mkdir -p -- "$(dirname "$destination")"
+          mv -- "$backup" "$destination"
+        fi
+        ;;
+      mkdir)
+        rmdir -- "$destination" 2>/dev/null || true
+        ;;
+      *)
+        fail "unknown manifest action: $action"
+        ;;
+    esac
+  done
+
+  printf '%s\n' "rolled-back" >"$status_file"
+  echo "Rolled back: $manifest"
+}
+
+if [[ -n $ROLLBACK_MANIFEST ]]; then
+  [[ $DRY_RUN == false && $FRESH_QUATTRO == false && ${#SELECTED_GROUPS[@]} -eq 0 ]] ||
+    fail "--rollback cannot be combined with install options"
+  rollback_transaction "$ROLLBACK_MANIFEST"
+  exit 0
 fi
 
-echo "END: dots-setup"
-exit 0
+if ((${#SELECTED_GROUPS[@]} == 0)); then
+  select_group core
+fi
 
+preflight() {
+  local version name existing nvim_root
+  local -a required_bins=()
+
+  [[ $EUID -ne 0 ]] || fail "run as the target user, not root"
+  [[ $FRESH_QUATTRO == true ]] || fail "refusing to run without --fresh-quattro"
+  [[ $TARGET_HOME == /* && $TARGET_HOME != "/" ]] || fail "unsafe target home: $TARGET_HOME"
+  [[ -f $REPO_ROOT/AGENTS.md && -f $REPO_ROOT/hypr/hyprland.lua ]] || fail "invalid repository root: $REPO_ROOT"
+  [[ -f $OMARCHY_ROOT/version ]] || fail "Quattro version file missing: $OMARCHY_ROOT/version"
+  version="$(<"$OMARCHY_ROOT/version")"
+  [[ $version == 4.0.0.alpha* ]] || fail "expected Omarchy 4.0.0.alpha, found: $version"
+  [[ -f $OMARCHY_ROOT/default/hypr/bootstrap.lua ]] || fail "Quattro Hyprland bootstrap missing"
+  [[ -f $OMARCHY_ROOT/default/hypr/omarchy.lua ]] || fail "Quattro Hyprland defaults missing"
+  [[ -f $TARGET_HOME/.config/hypr/hyprland.lua ]] || fail "fresh Quattro user Hyprland config missing"
+  [[ -f $TARGET_HOME/.config/alacritty/alacritty.toml ]] || fail "fresh Quattro user Alacritty config missing"
+
+  if [[ -n ${SELECTED_GROUPS[nvim]:-} ]]; then
+    nvim_root="${OMARCHY_NVIM_CONFIG:-/usr/share/omarchy-nvim/config}"
+    [[ -f $nvim_root/init.lua ]] || fail "package-backed Neovim config missing: $nvim_root"
+    [[ -f $nvim_root/lua/plugins/all-themes.lua ]] || fail "Omarchy Neovim theme integration missing"
+    [[ -f $nvim_root/lua/plugins/omarchy-theme-hotreload.lua ]] || fail "Omarchy Neovim hot-reload integration missing"
+    [[ -f $nvim_root/plugin/after/transparency.lua ]] || fail "Omarchy Neovim transparency integration missing"
+    [[ -f $TARGET_HOME/.local/state/omarchy/current/theme/neovim.lua ]] || fail "active Quattro Neovim theme missing"
+  fi
+
+  if [[ -n ${SELECTED_GROUPS[voxtype]:-} ]]; then
+    command -v voxtype >/dev/null 2>&1 || fail "the voxtype group requires the optional voxtype package"
+  fi
+
+  if [[ -n ${SELECTED_GROUPS[terminal]:-} ]]; then
+    required_bins+=(tmux-sessionizer)
+  fi
+  if [[ -n ${SELECTED_GROUPS[hypr]:-} ]]; then
+    required_bins+=(
+      tmux-sessionizer
+      hyprland-monitor-scale
+      hyprland-toggle-i3-mode
+      hyprland-window-borders-cycle
+      hyprland-window-gaps-cycle
+      hyprland-window-round-toggle
+      hyprland-workspace-layout
+      omarchy-audio-input-mute-smart
+    )
+  fi
+  if [[ -n ${SELECTED_GROUPS[nvim]:-} ]]; then
+    required_bins+=(tmux-sessionizer)
+  fi
+
+  for name in "${required_bins[@]}"; do
+    [[ -f $REPO_ROOT/bin/$name ]] || fail "allowlisted binary missing: bin/$name"
+    [[ ! -e $OMARCHY_ROOT/bin/$name ]] || fail "refusing to shadow packaged Omarchy command: $name"
+    existing="$(command -v "$name" 2>/dev/null || true)"
+    if [[ -n $existing && $existing != "$TARGET_HOME/.local/bin/$name" ]]; then
+      fail "refusing to shadow existing command $name at $existing"
+    fi
+  done
+}
+
+preflight
+
+init_transaction() {
+  local timestamp
+
+  [[ $DRY_RUN == false ]] || return 0
+  timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  TX_DIR="$STATE_ROOT/transactions/$timestamp-$$"
+  MANIFEST="$TX_DIR/manifest.tsv"
+  STATUS_FILE="$TX_DIR/status"
+  mkdir -p -- "$TX_DIR/backups" "$TX_DIR/staging"
+  {
+    printf '# omarchy-overrides transaction v1\n'
+    printf '# home\t%s\n' "$TARGET_HOME"
+    printf '# repo\t%s\n' "$REPO_ROOT"
+    printf '# omarchy\t%s\n' "$OMARCHY_ROOT"
+  } >"$MANIFEST"
+  printf '%s\n' "in-progress" >"$STATUS_FILE"
+}
+
+record_operation() {
+  local action="$1" destination="$2" previous="$3" backup="$4" source="$5"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$action" "$destination" "$previous" "$backup" "$source" >>"$MANIFEST"
+}
+
+ensure_parent() {
+  local destination="$1" dir
+  local -a missing=()
+
+  dir="$(dirname "$destination")"
+  while ! path_exists "$dir"; do
+    missing+=("$dir")
+    [[ $dir != "$TARGET_HOME" ]] || break
+    dir="$(dirname "$dir")"
+  done
+
+  for ((i=${#missing[@]} - 1; i >= 0; i--)); do
+    if [[ $DRY_RUN == true ]]; then
+      echo "DRY-RUN MKDIR ${missing[$i]}"
+    else
+      mkdir -- "${missing[$i]}"
+      record_operation mkdir "${missing[$i]}" absent - -
+    fi
+  done
+}
+
+backup_target() {
+  local destination="$1"
+
+  PREVIOUS=absent
+  BACKUP=-
+  if path_exists "$destination"; then
+    PREVIOUS=moved
+    BACKUP="$TX_DIR/backups/$OP_INDEX"
+    mv -- "$destination" "$BACKUP"
+  fi
+}
+
+same_path() {
+  local source="$1" destination="$2"
+  path_exists "$destination" || return 1
+  [[ $(readlink -f -- "$source") == "$(readlink -f -- "$destination")" ]]
+}
+
+install_link() {
+  local source="$1" destination="$2"
+
+  ((OP_INDEX += 1))
+  if same_path "$source" "$destination"; then
+    echo "UNCHANGED $destination"
+    return 0
+  fi
+
+  if [[ $DRY_RUN == true ]]; then
+    echo "DRY-RUN LINK $source -> $destination"
+    return 0
+  fi
+
+  ensure_parent "$destination"
+  backup_target "$destination"
+  record_operation link "$destination" "$PREVIOUS" "$BACKUP" "$source"
+  ln -s -- "$source" "$destination"
+  echo "LINK $destination"
+}
+
+link_repo_path() {
+  local relative="$1" destination="$2"
+  [[ -e $REPO_ROOT/$relative ]] || fail "allowlisted source missing: $relative"
+  install_link "$INSTALL_ROOT/$relative" "$destination"
+}
+
+install_staged_path() {
+  local stage="$1" destination="$2" action="$3" source="$4"
+
+  ((OP_INDEX += 1))
+  if [[ $DRY_RUN == true ]]; then
+    echo "DRY-RUN ${action^^} $source -> $destination"
+    return 0
+  fi
+
+  ensure_parent "$destination"
+  backup_target "$destination"
+  record_operation "$action" "$destination" "$PREVIOUS" "$BACKUP" "$source"
+  mv -- "$stage" "$destination"
+  echo "${action^^} $destination"
+}
+
+render_managed_rc() {
+  local destination="$1" output="$2"
+  local in_block=false starts=0 ends=0 line
+
+  : >"$output"
+  if [[ -f $destination ]]; then
+    while IFS= read -r line || [[ -n $line ]]; do
+      [[ $line == "$MANAGED_START" ]] && ((starts += 1))
+      [[ $line == "$MANAGED_END" ]] && ((ends += 1))
+    done <"$destination"
+    ((starts == ends && starts <= 1)) || fail "malformed managed block in $destination"
+
+    while IFS= read -r line || [[ -n $line ]]; do
+      if [[ $line == "$MANAGED_START" ]]; then
+        in_block=true
+        continue
+      fi
+      if [[ $line == "$MANAGED_END" ]]; then
+        in_block=false
+        continue
+      fi
+      [[ $in_block == true ]] || printf '%s\n' "$line" >>"$output"
+    done <"$destination"
+  fi
+
+  if [[ -s $output ]]; then
+    printf '\n' >>"$output"
+  fi
+  {
+    printf '%s\n' "$MANAGED_START"
+    printf '%s\n' '[[ -r "$HOME/.local/share/omarchy-overrides/shell/init.sh" ]] && source "$HOME/.local/share/omarchy-overrides/shell/init.sh"'
+    printf '%s\n' "$MANAGED_END"
+  } >>"$output"
+}
+
+install_managed_rc() {
+  local destination="$1" stage
+
+  if [[ $DRY_RUN == true ]]; then
+    echo "DRY-RUN MANAGED $destination"
+    return 0
+  fi
+
+  stage="$TX_DIR/staging/rc-$OP_INDEX"
+  render_managed_rc "$destination" "$stage"
+  if [[ -f $destination ]] && cmp -s -- "$destination" "$stage"; then
+    rm -- "$stage"
+    echo "UNCHANGED $destination"
+    return 0
+  fi
+  install_staged_path "$stage" "$destination" managed shell/init.sh
+}
+
+nvim_package_root() {
+  if [[ -n ${OMARCHY_NVIM_CONFIG:-} ]]; then
+    printf '%s\n' "$OMARCHY_NVIM_CONFIG"
+  else
+    printf '%s\n' /usr/share/omarchy-nvim/config
+  fi
+}
+
+copy_nvim_overrides() {
+  local profile="$1" stage="$2" source_root="$REPO_ROOT/$profile"
+  local file
+
+  mkdir -p -- "$stage/lua/config" "$stage/lua/plugins"
+  for file in "$source_root"/lua/config/*.lua; do
+    [[ -f $file ]] || continue
+    cp -a -- "$file" "$stage/lua/config/"
+  done
+  for file in "$source_root"/lua/plugins/*.lua; do
+    [[ -f $file ]] || continue
+    cp -a -- "$file" "$stage/lua/plugins/"
+  done
+}
+
+build_nvim_profile() {
+  local profile="$1" destination="$2" package_root stage theme_file
+
+  if [[ $DRY_RUN == true ]]; then
+    echo "DRY-RUN TREE package-backed-$profile -> $destination"
+    return 0
+  fi
+
+  package_root="$(nvim_package_root)"
+  stage="$TX_DIR/staging/$profile"
+  theme_file="$TARGET_HOME/.local/state/omarchy/current/theme/neovim.lua"
+  rm -rf -- "$stage"
+  mkdir -p -- "$stage"
+
+  if [[ $profile == "nvim-custom" ]]; then
+    cp -a -- "$REPO_ROOT/nvim-custom/init.lua" "$stage/"
+    cp -a -- "$REPO_ROOT/nvim-custom/lua" "$stage/"
+    mkdir -p -- "$stage/lua/plugins" "$stage/plugin/after"
+    cp -a -- "$package_root/lua/plugins/all-themes.lua" "$stage/lua/plugins/"
+    cp -a -- "$package_root/lua/plugins/omarchy-theme-hotreload.lua" "$stage/lua/plugins/"
+    cp -a -- "$package_root/plugin/after/transparency.lua" "$stage/plugin/after/"
+  else
+    cp -a -- "$package_root/." "$stage/"
+    copy_nvim_overrides "$profile" "$stage"
+  fi
+
+  rm -f -- "$stage/lua/plugins/theme.lua"
+  ln -s -- "$theme_file" "$stage/lua/plugins/theme.lua"
+  install_staged_path "$stage" "$destination" tree "package-backed-$profile"
+}
+
+install_terminal_group() {
+  link_repo_path alacritty/alacritty.toml "$TARGET_HOME/.config/alacritty/alacritty.toml"
+  link_repo_path ghostty/config "$TARGET_HOME/.config/ghostty/config"
+  link_repo_path tmux/tmux.conf "$TARGET_HOME/.config/tmux/tmux.conf"
+  link_repo_path starship/starship.toml "$TARGET_HOME/.config/starship.toml"
+  link_repo_path bin/tmux-sessionizer "$TARGET_HOME/.local/bin/tmux-sessionizer"
+}
+
+install_hypr_group() {
+  local file
+  local -a lua_files=(
+    actions.lua
+    autostart.lua
+    bindings-submap-gaps-resize.lua
+    bindings-submap-vm-passthru.lua
+    bindings-submap-voxtype_suppress.lua
+    bindings.lua
+    hyprland.lua
+    input.lua
+    layouts.lua
+    looknfeel.lua
+    monitors.lua
+    windows.lua
+  )
+  local -a script_files=(
+    center-mfact-daemon
+    delta-resize
+    master-roll
+    orientation-cycle
+    voxtype-record-toggle
+    voxtype-suppress-end
+    voxtype-suppress-start
+  )
+  local -a bin_files=(
+    tmux-sessionizer
+    hyprland-monitor-scale
+    hyprland-toggle-i3-mode
+    hyprland-window-borders-cycle
+    hyprland-window-gaps-cycle
+    hyprland-window-round-toggle
+    hyprland-workspace-layout
+    omarchy-audio-input-mute-smart
+  )
+
+  for file in "${lua_files[@]}"; do
+    link_repo_path "hypr/$file" "$TARGET_HOME/.config/hypr/$file"
+  done
+  for file in "${script_files[@]}"; do
+    link_repo_path "hypr/scripts/$file" "$TARGET_HOME/.config/hypr/scripts/$file"
+  done
+  for file in "${bin_files[@]}"; do
+    link_repo_path "bin/$file" "$TARGET_HOME/.local/bin/$file"
+  done
+}
+
+install_voxtype_group() {
+  link_repo_path voxtype/config.toml "$TARGET_HOME/.config/voxtype/config.toml"
+}
+
+install_apps_group() {
+  link_repo_path qutebrowser/config.py "$TARGET_HOME/.config/qutebrowser/config.py"
+  link_repo_path yazi/yazi.toml "$TARGET_HOME/.config/yazi/yazi.toml"
+}
+
+install_shell_group() {
+  install_managed_rc "$TARGET_HOME/.bashrc"
+  if [[ -f $TARGET_HOME/.zshrc ]]; then
+    install_managed_rc "$TARGET_HOME/.zshrc"
+  fi
+}
+
+install_backgrounds_group() {
+  local source filename theme
+
+  for source in "$REPO_ROOT"/backgrounds/*.png; do
+    [[ -f $source ]] || continue
+    filename="$(basename "$source")"
+    theme="${filename#*-}"
+    theme="${theme%.png}"
+    link_repo_path "backgrounds/$filename" "$TARGET_HOME/.config/omarchy/backgrounds/$theme/$filename"
+  done
+}
+
+install_nvim_group() {
+  link_repo_path bin/tmux-sessionizer "$TARGET_HOME/.local/bin/tmux-sessionizer"
+  build_nvim_profile nvim "$TARGET_HOME/.config/nvim"
+  build_nvim_profile nvim-notes "$TARGET_HOME/.config/nvim-notes"
+  build_nvim_profile nvim-custom "$TARGET_HOME/.config/nvim-custom"
+}
+
+on_error() {
+  local code=$?
+  trap - ERR INT TERM
+  echo "dots-setup: install failed; rolling back transaction" >&2
+  rollback_transaction "$MANIFEST" || true
+  exit "$code"
+}
+
+on_signal() {
+  local code="$1"
+  trap - ERR INT TERM
+  echo "dots-setup: install interrupted; rolling back transaction" >&2
+  rollback_transaction "$MANIFEST" || true
+  exit "$code"
+}
+
+init_transaction
+if [[ $DRY_RUN == false ]]; then
+  trap on_error ERR
+  trap 'on_signal 130' INT
+  trap 'on_signal 143' TERM
+fi
+
+install_link "$REPO_ROOT" "$INSTALL_ROOT"
+
+for group in terminal hypr voxtype apps shell backgrounds nvim; do
+  [[ -n ${SELECTED_GROUPS[$group]:-} ]] || continue
+  "install_${group}_group"
+done
+
+if [[ $DRY_RUN == true ]]; then
+  echo "DRY-RUN complete; no files changed and no manifest created."
+else
+  printf '%s\n' "applied" >"$STATUS_FILE"
+  trap - ERR INT TERM
+  echo "Install complete."
+  echo "Manifest: $MANIFEST"
+  echo "Rollback: $INSTALL_ROOT/bin/dots-setup --rollback $MANIFEST"
+fi

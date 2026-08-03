@@ -37,14 +37,14 @@ Standalone Neovim profile for the `vim` alias.
 - `bullets-vim/bullets.vim`
 
 ## Install / run
-- Install with: `scripts/install/install-nvim-custom`
+- Install with: `bin/dots-setup --fresh-quattro --group nvim`
 - Run with: `vim`
 
 ## Notes
 - This profile is standalone and does not clone any starter config.
 - `lazy.nvim` bootstraps itself under Neovim's data directory.
 - `blink.cmp` uses `lazy.nvim`'s build hook to run `require("blink.cmp.fuzzy.build").build():pwait()`.
-- `scripts/install/install-nvim-custom` now copies the same Omarchy theme integration files as the other Neovim installs.
+- The transactional setup copies the package-backed Omarchy theme integration files used by the other Neovim profiles.
 - Unlike the LazyVim-based profiles, `nvim-custom` needs `lua/plugins/omarchy_theme.lua` to translate Omarchy's theme specs into this standalone config.
 - Mason skips auto-installing `java_language_server` unless `jlink` is present.
 - `<C-f>` now launches `~/.local/bin/tmux-sessionizer` in a new tmux window.

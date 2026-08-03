@@ -1,5 +1,5 @@
 # Tmux dev layout functions
-# Source this in your shell config: source ~/.local/share/omarchy-overrides/tmux/tmux_fns
+# Source this in your shell config: source ~/.local/share/omarchy-overrides/shell/tmux_fns
 
 
 # Create 3 vertical panes with roughly equal width (33/34/33)

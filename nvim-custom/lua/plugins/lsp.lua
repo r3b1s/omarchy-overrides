@@ -186,12 +186,9 @@ function M.mason_server_names()
   local names = {}
 
   for _, name in ipairs(M.server_names()) do
-    if name == "java_language_server" and not has_executable("jlink") then
-      goto continue
+    if name ~= "java_language_server" or has_executable("jlink") then
+      names[#names + 1] = name
     end
-
-    names[#names + 1] = name
-    ::continue::
   end
 
   return names

@@ -148,8 +148,6 @@ local key = {
   mouse_forward = "code:276",
 }
 
-local brightUp = "XF86MonBrightnessUp"
-local brightDown = "XF86MonBrightnessDown"
 local scratchpadPrefix = "Scratchpad:"
 
 -- ##                     ###
@@ -342,7 +340,7 @@ for _, item in ipairs({
 end
 
 -- Resize active window via wrapper script for exact pixel calculations.
-local delta = "/home/t/.config/hypr/scripts/delta-resize"
+local delta = "$HOME/.config/hypr/scripts/delta-resize"
 for _, binding in ipairs({
   "SUPER + " .. key.equal,
   "SUPER + SHIFT + " .. key.equal,
@@ -421,25 +419,6 @@ bind(
 -- ######## Display #########
 -- ###                    ###
 
--- Brightness.
-unbind(brightUp)
-exec(brightUp, "omarchy-brightness-display +5%", "Brightness Up")
-unbind(brightDown)
-exec(brightDown, "omarchy-brightness-display 5%-", "Brightness Down")
-
--- Fine tune brightness.
-unbind("ALT + " .. brightUp)
-exec("ALT + " .. brightUp, "omarchy-brightness-display +1%", "Fine Brightness Up")
-unbind("ALT + " .. brightDown)
-exec("ALT + " .. brightDown, "omarchy-brightness-display 1%-", "Fine Brightness Down")
-
--- Nightlight.
-unbindAll({
-  "SUPER + CTRL + N",
-  "SUPER + CTRL + " .. key.n,
-})
-exec("SUPER + CTRL + N", bin .. "/my-toggle-nightlight", "Toggle Nightlight")
-
 -- Hyprland display scale controls.
 unbindAll({
   "SUPER + SHIFT + equal",
@@ -491,21 +470,6 @@ exec("SUPER + SHIFT + CTRL + ALT + Backspace", bin .. "/hyprland-window-round-to
 -- ##########################
 
 -- ##########################
--- ####### Wallpapers #######
--- ###                    ###
-
--- Neowall native selector: SUPER+CTRL+ALT+SPACE
-unbindAll({
-  "SUPER + CTRL + ALT + space",
-  "SUPER + CTRL + ALT + " .. key.space,
-})
-exec("SUPER + CTRL + ALT + Space", bin .. "/omarchy-neowall-select", "Neowall shader/wallpaper selector")
-
--- ###                    ###
--- ####### Wallpapers #######
--- ##########################
-
--- ##########################
 -- ##### Screen Capture #####
 -- ###                    ###
 
@@ -525,26 +489,19 @@ unbindAll({
   "SUPER + ALT + SEMICOLON",
   "SUPER + ALT + " .. key.semicolon,
 })
-exec("SUPER + ALT + Semicolon", "omarchy-menu screenrecord", "Screen Record")
+exec("SUPER + ALT + Semicolon", "omarchy-menu toggle trigger.capture.screenrecord", "Screen Record")
 unbindAll({
   "SUPER + R",
   "SUPER + " .. key.r,
 })
-exec("SUPER + R", "omarchy-cmd-screenrecord --with-desktop-audio --with-microphone-audio", "Screen Record")
+exec("SUPER + R", "omarchy-capture-screenrecording --with-desktop-audio --with-microphone-audio", "Screen Record")
 
 -- Force recording to stop.
 unbindAll({
   "SUPER + SHIFT + R",
   "SUPER + SHIFT + " .. key.r,
 })
-exec("SUPER + SHIFT + R", "omarchy-cmd-screenrecord --stop-recording", "Stop Screen Recording")
-
--- Screen record to gif.
-unbindAll({
-  "SUPER + CTRL + R",
-  "SUPER + CTRL + " .. key.r,
-})
-exec("SUPER + CTRL + R", bin .. "/gifrecord", "Screen Record GIF")
+exec("SUPER + SHIFT + R", "omarchy-capture-screenrecording --stop-recording", "Stop Screen Recording")
 
 -- ###                    ###
 -- ##### Screen Capture #####
@@ -561,20 +518,6 @@ exec(
   "XF86AudioMicMute",
   bin .. "/omarchy-audio-input-mute-smart",
   "Mute microphone",
-  { locked = true, repeating = true }
-)
-
--- Mic Mute Toggle (replaced by omarchy-imback-sound: un-mute mic, toggle Discord mute, play sound)
-unbindAll({
-  "SUPER + ALT + apostrophe",
-  "SUPER + ALT + Apostrophe",
-  "SUPER + ALT + APOSTROPHE",
-  "SUPER + ALT + " .. key.apostrophe,
-})
-exec(
-  "SUPER + ALT + Apostrophe",
-  bin .. "/omarchy-imback-sound",
-  "I'm Back Soundboard",
   { locked = true, repeating = true }
 )
 
@@ -603,21 +546,15 @@ hl.bind(
 -- - (alternate way VS sending shortcut as above)
 -- hl.bind("SHIFT + CTRL + M", hl.dsp.pass({ window = "class:^(vesktop)$" }))
 
--- BRB soundboard: un-mute mic, play BRB sound, then mute Discord.
-unbindAll({
-  "SUPER + SHIFT + apostrophe",
-  "SUPER + SHIFT + Apostrophe",
-  "SUPER + SHIFT + APOSTROPHE",
-  "SUPER + SHIFT + " .. key.apostrophe,
-})
-exec("SUPER + SHIFT + Apostrophe", bin .. "/omarchy-brb-sound", "BRB Soundboard", { locked = true, repeating = true })
-
--- Voxtype speech-to-text binds.
-unbindAll({
-  "SUPER + D",
-  "SUPER + " .. key.d,
-})
-exec("SUPER + D", "$HOME/.config/hypr/scripts/voxtype-record-toggle", "Toggle dictation")
+if o.cmd_present("voxtype") then
+  -- Personal Voxtype toggle; stock push-to-talk bindings remain available.
+  unbindAll({
+    "SUPER + D",
+    "SUPER + " .. key.d,
+  })
+  exec("SUPER + D", "$HOME/.config/hypr/scripts/voxtype-record-toggle", "Toggle dictation")
+  require("hypr.bindings-submap-voxtype_suppress")
+end
 
 -- ###                    ###
 -- ##### Voice Capture ######
@@ -643,7 +580,7 @@ unbindAll({
   "SUPER + RETURN",
   "SUPER + " .. key.return_key,
 })
-exec("SUPER + Return", 'walker -p "Start…"', "Launch apps")
+exec("SUPER + Return", "omarchy-menu toggle apps", "Launch apps")
 
 -- Terminal new window.
 unbindAll({
@@ -686,11 +623,6 @@ unbindAll({
 })
 exec("SUPER + B", omarchyLaunchBrowser, "Browser")
 unbindAll({
-  "SUPER + SHIFT + B",
-  "SUPER + SHIFT + " .. key.b,
-})
-exec("SUPER + SHIFT + B", uwsmLaunch .. " firefox -p Personal", "Firefox - Personal")
-unbindAll({
   "SUPER + CTRL + B",
   "SUPER + CTRL + " .. key.b,
 })
@@ -727,47 +659,12 @@ bind(
 -- ####### Utilities ########
 -- ###                    ###
 
--- Wipe all clipboard history.
-exec(
-  "SUPER + SHIFT + CTRL + ALT + V",
-  'elephant activate "clipboard;;remove_all;;" && notify-send "Clipboard Cleared"',
-  "Clear Clipboard History"
-)
-
 -- Show keybind preview.
 unbindAll({
   "SUPER + SHIFT + CTRL + ALT + K",
   "SUPER + SHIFT + CTRL + ALT + " .. key.k,
 })
 exec("SUPER + SHIFT + CTRL + ALT + K", "omarchy-menu-keybindings", "Show key bindings")
-
--- Notification dismissal / toggle.
-unbindAll({
-  "SUPER + X",
-  "SUPER + " .. key.x,
-})
-exec("SUPER + X", "makoctl dismiss", "Dismiss last notification")
-unbindAll({
-  "SUPER + SHIFT + X",
-  "SUPER + SHIFT + " .. key.x,
-})
-exec("SUPER + SHIFT + X", "makoctl dismiss --all", "Dismiss all notifications")
-unbindAll({
-  "SUPER + CTRL + X",
-  "SUPER + CTRL + " .. key.x,
-})
-exec(
-  "SUPER + CTRL + X",
-  'makoctl mode -t do-not-disturb && makoctl mode | grep -q \'do-not-disturb\' && notify-send "Silenced notifications" || notify-send "Enabled notifications"',
-  "Toggle silencing notifications"
-)
-
--- Reload Waybar.
-unbindAll({
-  "SUPER + SHIFT + CTRL + ALT + W",
-  "SUPER + SHIFT + CTRL + ALT + " .. key.w,
-})
-exec("SUPER + SHIFT + CTRL + ALT + W", "pkill waybar; waybar &", "Reload Waybar")
 
 -- Toggle i3/game mode.
 unbindAll({
@@ -850,14 +747,14 @@ unbindAll({
   "SUPER + CTRL + W",
   "SUPER + CTRL + " .. key.w,
 })
-scratchpad("SUPER + CTRL + W", "Networks-&-WiFi", "exec omarchy-launch-wifi")
+exec("SUPER + CTRL + W", "omarchy-shell shell toggle omarchy.network", "Network")
 
 -- Bluetooth management.
 unbindAll({
   "SUPER + ALT + W",
   "SUPER + ALT + " .. key.w,
 })
-scratchpad("SUPER + ALT + W", "Bluetooth", "omarchy-launch-bluetooth")
+exec("SUPER + ALT + W", "omarchy-shell shell toggle omarchy.bluetooth", "Bluetooth")
 
 -- Task manager.
 unbindAll({
@@ -973,7 +870,7 @@ unbindAll({
 scratchpad(
   "SUPER + " .. key.o,
   "Obsidian",
-  uwsmLaunch .. " $HOME/Applications/Obsidian-1.12.7.AppImage",
+  uwsmLaunch .. " obsidian -disable-gpu",
   { move_keys = "SUPER + SHIFT + CTRL + O" }
 )
 unbindAll({
@@ -987,7 +884,7 @@ unbindAll({
   "SUPER + CTRL + M",
   "SUPER + CTRL + " .. key.m,
 })
-scratchpad("SUPER + CTRL + M", "Moonlight", uwsmLaunch .. " com.moonlight_stream.Moonlight")
+scratchpad("SUPER + CTRL + M", "Moonlight", uwsmLaunch .. " flatpak run com.moonlight_stream.Moonlight")
 
 -- Grayjay.
 unbindAll({
@@ -1021,7 +918,7 @@ unbindAll({
   "SUPER + SHIFT + CTRL + P",
   "SUPER + SHIFT + CTRL + " .. key.p,
 })
-scratchpad("SUPER + SHIFT + CTRL + P", "Cryptomator", uwsmLaunch .. " org.cryptomator.Cryptomator", {
+scratchpad("SUPER + SHIFT + CTRL + P", "Cryptomator", uwsmLaunch .. " flatpak run org.cryptomator.Cryptomator", {
   layout = "master",
   layout_opts = { orientation = "center" },
 })
@@ -1126,14 +1023,11 @@ dispatch(
   "SHIFT CTRL ALT, " .. key.z .. ", class:com.moonlight_stream.Moonlight",
   "Toggle Moonlight Focus"
 )
-exec("SHIFT + CTRL + ALT + " .. key.z, [[notify-send "Moonlight Focus Toggled"]], "Notify Moonlight Focus Toggled")
-
--- Inputbox.
-unbindAll({
-  "SUPER + Q",
-  "SUPER + " .. key.q,
-})
-exec("SUPER + Q", uwsmLaunch .. ' "$HOME/.cargo/bin/inputbox"', "Inputbox")
+exec(
+  "SHIFT + CTRL + ALT + " .. key.z,
+  [[omarchy-notification-send "Moonlight Focus Toggled"]],
+  "Notify Moonlight Focus Toggled"
+)
 
 -- ###                    ###
 -- ##### Niche Utility ######
@@ -1168,8 +1062,5 @@ exec("SUPER + ALT + A", launchWebapp .. ' "https://chatgpt.com"', "ChatGPT Web")
 -- ####### Other Apps #######
 -- ##########################
 
-require("hypr.bindings-submap-voxtype_suppress")
-require("hypr.bindings-submap-browser-profiles")
 require("hypr.bindings-submap-gaps-resize")
 require("hypr.bindings-submap-vm-passthru")
-require("hypr.bindings-submap-soundboard")

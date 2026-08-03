@@ -1,37 +1,14 @@
--- Staged Hyprland 0.55 Lua entrypoint.
--- hypr_lua/ is only a temporary repository location; runtime module paths are
--- written as hypr.* so these files can be moved to ~/.config/hypr unchanged.
+-- Learn how to configure Hyprland: https://wiki.hypr.land/Configuring/Start/
 
-local home = os.getenv("HOME") or ""
+-- Quattro owns bootstrap path setup and all stock desktop defaults.
+dofile((os.getenv("OMARCHY_PATH") or "/usr/share/omarchy") .. "/default/hypr/bootstrap.lua")
 
-package.path = home
-	.. "/.config/?.lua;"
-	.. (os.getenv("OMARCHY_PATH") or (home .. "/.local/share/omarchy"))
-	.. "/?.lua;"
-	.. package.path
+-- Personal application bindings replace Omarchy's preinstalled-app shortcuts,
+-- while core window-manager, shell, media, and utility bindings stay loaded.
+omarchy_preinstalled_bindings = false
+require("default.hypr.omarchy")
 
-local paths = require("default.hypr.paths")
-
-require("default.hypr.helpers")
-require("default.hypr.autostart")
-require("default.hypr.bindings.media")
-require("default.hypr.bindings.clipboard")
-require("default.hypr.bindings.tiling-v2")
-require("default.hypr.bindings.utilities")
-require("default.hypr.envs")
-require("default.hypr.looknfeel")
-require("default.hypr.input")
-require("default.hypr.windows")
-
-do
-	local theme = io.open(paths.config_home .. "/omarchy/current/theme/hyprland.lua", "r")
-	if theme then
-		theme:close()
-		require("omarchy.current.theme.hyprland")
-	end
-end
-
-require("hypr.autostart")
+-- Personal overrides load after packaged defaults so updates remain additive.
 require("hypr.monitors")
 require("hypr.input")
 require("hypr.looknfeel")
@@ -39,5 +16,7 @@ require("hypr.windows")
 require("hypr.actions")
 require("hypr.bindings")
 require("hypr.layouts")
+require("hypr.autostart")
 
--- require("default.hypr.toggles")
+-- Keep Quattro's dynamic config toggles available.
+require("default.hypr.toggles")

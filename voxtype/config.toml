@@ -3,7 +3,7 @@
 # Location: ~/.config/voxtype/config.toml
 # All settings can be overridden via CLI flags
 #
-# State file for external integrations (Waybar, polybar, etc.)
+# State file for external integrations and toggle commands.
 # Use "auto" for default location ($XDG_RUNTIME_DIR/voxtype/state),
 # a custom path, or "disabled" to turn off. The daemon writes state
 # ("idle", "recording", "transcribing") to this file whenever it changes.
@@ -69,7 +69,7 @@ gpu_isolation = true
 context_window_optimization = true
 
 # Provides context to Whisper to improve transcription accuracy for domain-specific vocabulary. The prompt hints at terminology, proper nouns, or formatting conventions that Whisper should expect in the audio.
-initial_prompt = "Lots of software engineering tools, concepts, & disciplines. Networking too. Voxtype, Hyprland, Omarchy, Arch Linux, Waybar, tiling window managers, programming languages, golang, security, systemd, Linux, Proxmox, Ludus, VM, virtual machines, VMs (plural), journalctl, systemctl, kubectl, CLIs, command line, terminal, cloud-init, shell environments, cybersecurity, machine learning, artificial intelligence, AI, terminal multiplexers, tmux, VPN, VPNs (plural), VPC, VPCs (plural), VPS, VPSs (plural). Other IT & computer science related concepts."
+initial_prompt = "Lots of software engineering tools, concepts, & disciplines. Networking too. Voxtype, Hyprland, Omarchy, Arch Linux, Quickshell, tiling window managers, programming languages, golang, security, systemd, Linux, Proxmox, Ludus, VM, virtual machines, VMs (plural), journalctl, systemctl, kubectl, CLIs, command line, terminal, cloud-init, shell environments, cybersecurity, machine learning, artificial intelligence, AI, terminal multiplexers, tmux, VPN, VPNs (plural), VPC, VPCs (plural), VPS, VPSs (plural). Other IT & computer science related concepts."
 
 [output]
 # Primary output mode: "type" or "clipboard"

@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 
-omarchy-swayosd-client --custom-message 'Dictation: KB suppressed' --custom-icon 'input-keyboard-symbolic'
+omarchy-osd -i keyboard -m 'Dictation: KB suppressed'
 hyprctl dispatch 'hl.dsp.submap("voxtype_suppress")'

@@ -14,10 +14,10 @@ Notes-focused Neovim override set for the `nvim-notes` profile.
 - `lua/plugins/` - other plugin override files shared with the base profile.
 
 ## Install / run
-- Install with: `scripts/install/install-nvim-notes`
+- Install with: `bin/dots-setup --fresh-quattro --group nvim`
 - Run with: `notes`
 
 ## Notes
 - This directory is not a full standalone config by itself.
-- The install script first clones the LazyVim starter into `~/.config/nvim-notes`, then copies these overrides on top.
-- Omarchy theme files are also wired in by the install script.
+- Setup copies Quattro's package-backed `/usr/share/omarchy-nvim/config` into a staged profile, overlays these files, and swaps the result into place transactionally.
+- The active theme is linked from `~/.local/state/omarchy/current/theme/neovim.lua`.

@@ -26,7 +26,7 @@ local function step_in()
 	return math.max(1, math.floor(mon_dim("width") * FACTOR_IN))
 end
 
-local submapNotify = 'notify-send "Gaps Resize [ON]" "h/l: out  |  j/k: out  |  arrows: in  |  Esc: exit"'
+local submapNotify = 'omarchy-notification-send "Gaps Resize [ON]" "h/l: out  |  j/k: out  |  arrows: in  |  Esc: exit"'
 
 -- ── gap helpers ───────────────────────────────────────────────────────────────
 

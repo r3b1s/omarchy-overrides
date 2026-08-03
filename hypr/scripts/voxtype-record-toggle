@@ -6,9 +6,7 @@ PREV_STATE=$(cat "$STATE_FILE" 2>/dev/null || echo "idle")
 voxtype record toggle
 
 if [ "$PREV_STATE" = "idle" ]; then
-  omarchy-swayosd-client \
-    --custom-message 'Dictation: KB will be suppressed' \
-    --custom-icon 'input-keyboard-symbolic'
+  omarchy-osd -i keyboard -m 'Dictation: KB will be suppressed'
 else
-  omarchy-swayosd-client --custom-message '' --custom-icon ''
+  omarchy-shell -q osd close
 fi

@@ -1,5 +1,5 @@
 # Source tmux layout functions
-source "$HOME/.local/share/omarchy-overrides/shell/tmux_fns"
+source "$DOTS/shell/tmux_fns"
 
 # Generic helper for accessing containerized CLIs
 _container_cmd() {
@@ -38,19 +38,6 @@ _container_cmd() {
 # future examples:
 # restic()   { _container_cmd restic-container restic "$@"; }
 # rclone()   { _container_cmd rclone-container rclone "$@"; }
-
-# Relink custom executables to user's bin/ folder
-linkbin () {
-  local DOTS_BIN=$HOME/.local/share/omarchy-overrides/bin
-  local LOCAL_BIN=$HOME/.local/bin
-
-  for f in "$DOTS_BIN"/*; do
-    local file=$(basename "$f")
-    echo "Linking $file..."
-    rm -v "$LOCAL_BIN"/"$file"
-    ln -s -v "$DOTS_BIN"/"$file" "$LOCAL_BIN"/"$file"
-  done
-}
 
 # openssl with pkcs11 provider (smart card + hsm support)
 ossl11 () {

@@ -5,7 +5,7 @@
 ##############################
 
 ## Custom ##################
-export USER_HOME=$(eval echo "~${SUDO_USER:-$USER}")
+export USER_HOME="$HOME"
 export USER_BIN="$USER_HOME/.local/bin"
 export DOTS="$USER_HOME/.local/share/omarchy-overrides"
 export DOTS_BIN="$DOTS/bin"
@@ -14,10 +14,14 @@ export DOTS_BIN="$DOTS/bin"
 export HARNESS="pi"
 
 ## Go
-export GOBIN="$(go env GOPATH)/bin"
+if command -v go >/dev/null 2>&1; then
+  export GOBIN="$(go env GOPATH)/bin"
+else
+  export GOBIN=""
+fi
 
 ## System-Native ###########
-export PATH="$USER_HOME/.cache/.bun/bin:$PATH:$USER_HOME/.cargo/bin:$GOBIN"
+export PATH="$USER_BIN:$USER_HOME/.bun/bin:$USER_HOME/.cache/.bun/bin:$USER_HOME/.cargo/bin${GOBIN:+:$GOBIN}:$PATH"
 # export SSH_AUTH_SOCK=$USER_HOME/.bitwarden-ssh-agent.sock
 export EDITOR=nvim
 export VISUAL=nvim
