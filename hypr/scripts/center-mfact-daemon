@@ -36,6 +36,6 @@ handle() {
     esac
 }
 
-socat - UNIX-CONNECT:"$SOCKET" | while read -r line; do
+socat -U - UNIX-CONNECT:"$SOCKET" | while read -r line; do
     handle "$line"
 done
