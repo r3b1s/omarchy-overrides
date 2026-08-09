@@ -353,22 +353,22 @@ unbindAll({
   "SUPER + CTRL + H",
   "SUPER + CTRL + " .. key.h,
 })
-exec("SUPER + CTRL + H", delta .. " -x", "Expand window horizontal")
+exec("SUPER + CTRL + H", delta .. " -x", "Expand window horizontal", { repeating = true })
 unbindAll({
   "SUPER + CTRL + L",
   "SUPER + CTRL + " .. key.l,
 })
-exec("SUPER + CTRL + L", delta .. " x", "Shrink window horizontal")
+exec("SUPER + CTRL + L", delta .. " x", "Shrink window horizontal", { repeating = true })
 unbindAll({
   "SUPER + CTRL + K",
   "SUPER + CTRL + " .. key.k,
 })
-exec("SUPER + CTRL + K", delta .. " y", "Expand window vertical")
+exec("SUPER + CTRL + K", delta .. " y", "Expand window vertical", { repeating = true })
 unbindAll({
   "SUPER + CTRL + J",
   "SUPER + CTRL + " .. key.j,
 })
-exec("SUPER + CTRL + J", delta .. " -y", "Shrink window vertical")
+exec("SUPER + CTRL + J", delta .. " -y", "Shrink window vertical", { repeating = true })
 
 -- Close active window.
 unbind("SUPER + W")

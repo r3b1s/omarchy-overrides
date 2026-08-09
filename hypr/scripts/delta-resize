@@ -3,10 +3,10 @@ MONITOR=$(hyprctl monitors -j | jq '.[] | select(.focused)')
 MONITOR_W=$(echo "$MONITOR" | jq '.width')
 MONITOR_H=$(echo "$MONITOR" | jq '.height')
 
-FACTOR=0.055 # Percentage factor to use for calculating the delta
-
-DELTA_X=$(echo "$MONITOR_W * $FACTOR / 1" | bc)
-DELTA_Y=$(echo "$MONITOR_H * $FACTOR / 1" | bc)
+# 5.5% of the focused monitor, calculated with shell integer arithmetic so the
+# helper works on vanilla Quattro without the optional `bc` package.
+DELTA_X=$((MONITOR_W * 55 / 1000))
+DELTA_Y=$((MONITOR_H * 55 / 1000))
 
 resize_active() {
     hyprctl dispatch "hl.dsp.window.resize({ x = $1, y = $2, relative = true })"

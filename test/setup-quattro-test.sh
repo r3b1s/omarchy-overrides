@@ -102,6 +102,15 @@ done <<<"$install_output"
 [[ $(readlink -f "$HOME_DIR/.config/alacritty/alacritty.toml") == "$ROOT/alacritty/alacritty.toml" ]]
 [[ -L $HOME_DIR/.config/hypr/hyprland.lua ]]
 [[ -L $HOME_DIR/.local/bin/hyprland-monitor-scale ]]
+[[ -x $HOME_DIR/.config/hypr/scripts/delta-resize ]]
+for key in H J K L; do
+  grep -F "exec(\"SUPER + CTRL + $key\"" "$HOME_DIR/.config/hypr/bindings.lua" |
+    grep -F '{ repeating = true }' >/dev/null
+done
+if grep -Eq '(^|[[:space:]])bc([[:space:]]|$)' "$HOME_DIR/.config/hypr/scripts/delta-resize"; then
+  echo 'FAIL: delta-resize depends on bc, which is not part of vanilla Quattro' >&2
+  exit 1
+fi
 [[ -L $HOME_DIR/.config/voxtype/config.toml ]]
 [[ -L $HOME_DIR/.config/qutebrowser/config.py ]]
 [[ -L $HOME_DIR/.config/omarchy/backgrounds/tokyo-night/00-tokyo-night.png ]]
